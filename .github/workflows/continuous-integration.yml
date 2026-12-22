@@ -72,7 +72,7 @@ jobs:
           ini_dir="$RUNNER_TEMP/symfony-php-ini"
           log="$RUNNER_TEMP/symfony-php-errors.log"
           mkdir -p "$ini_dir"
-          printf 'error_reporting=E_ALL\nlog_errors=On\nerror_log="%s"\n' "$log" > "$ini_dir/99-symfony-tests.ini"
+          printf 'error_reporting=E_ALL\nlog_errors=On\nerror_log="%s"\ninclude_path=.\n' "$log" > "$ini_dir/99-symfony-tests.ini"
 
       - name: Run Tests
         run: PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR-}:$RUNNER_TEMP/symfony-php-ini" php data/bin/symfony symfony:test --trace
