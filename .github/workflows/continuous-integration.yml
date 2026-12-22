@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - 'ci/**'
   pull_request:
 
 env:
@@ -66,5 +67,22 @@ jobs:
       - name: Run Check configuration
         run: php data/bin/check_configuration.php
 
+      - name: Prepare Tests
+        run: |
+          ini_dir="$RUNNER_TEMP/symfony-php-ini"
+          log="$RUNNER_TEMP/symfony-php-errors.log"
+          mkdir -p "$ini_dir"
+          printf 'error_reporting=E_ALL\nlog_errors=On\nerror_log="%s"\n' "$log" > "$ini_dir/99-symfony-tests.ini"
+
       - name: Run Tests
-        run: php data/bin/symfony symfony:test --trace
+        run: PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR-}:$RUNNER_TEMP/symfony-php-ini" php data/bin/symfony symfony:test --trace
+
+      - name: Report PHP diagnostics
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/symfony-php-errors.log" ]; then
+            echo '::warning title=PHP ${{ matrix.php-version }} test diagnostics::The framework test suite logged PHP diagnostics. Expand the PHP diagnostics group in this step.'
+            echo '::group::PHP ${{ matrix.php-version }} diagnostics'
+            cat "$RUNNER_TEMP/symfony-php-errors.log"
+            echo '::endgroup::'
+          fi
